@@ -18,6 +18,7 @@ import java.util.Map.Entry;
 import java.util.Properties;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.hydpy.openda.server.HydPyInstanceDirs;
 import org.hydpy.openda.server.HydPyServerManager;
 
@@ -134,7 +135,7 @@ public final class HydPyInstanceConfiguration
 
       final String token = m_replacementToken + key + m_replacementToken;
 
-      resolved = StringUtils.replace( resolved, token, value );
+      resolved = Strings.CS.replace( resolved, token, value );
     }
 
     return resolved;

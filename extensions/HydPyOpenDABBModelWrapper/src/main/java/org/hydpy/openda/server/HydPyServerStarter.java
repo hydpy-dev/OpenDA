@@ -141,7 +141,7 @@ final class HydPyServerStarter
     {
       case off:
         /* print into the void */
-        return new NullPrintStream();
+        return NullPrintStream.INSTANCE;
 
       case console:
         return System.out;

@@ -30,10 +30,11 @@ import java.util.stream.Collectors;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
-import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.collections.api.list.primitive.MutableDoubleList;
 import org.eclipse.collections.impl.factory.primitive.DoubleLists;
@@ -44,7 +45,7 @@ import org.openda.interfaces.IArray;
 import org.openda.utils.Array;
 import org.openda.utils.Time;
 
-import ch.randelshofer.fastdoubleparser.FastDoubleParser;
+import ch.randelshofer.fastdoubleparser.JavaDoubleParser;
 
 /**
  * Some static utils.
@@ -316,7 +317,7 @@ public final class HydPyUtils
    */
   public static Future<Void> submitAndLogExceptions( final ExecutorService executor, final Runnable callable )
   {
-    final Callable<Void> wrapper = new Callable<Void>()
+    final Callable<Void> wrapper = new Callable<>()
     {
       @Override
       public Void call( ) throws Exception
@@ -431,7 +432,7 @@ public final class HydPyUtils
           // final double value = Double.parseDouble( numberString );
           // REMARK: using this specialized double parser that if way faster than vanilla java
           // TODO: consider making a fork, that does not require to build substrings
-          final double value = FastDoubleParser.parseDouble( numberString );
+          final double value = JavaDoubleParser.parseDouble( numberString );
           valuesList.add( value );
           stringIndex = indexEnd;
         }
@@ -457,7 +458,7 @@ public final class HydPyUtils
   {
     // REMARK: we know that hydpy only ever writes a flat list of files
     final List<Path> files = Files.list( sourceDir ).collect( Collectors.toList() );
-    try( final ArchiveOutputStream o = new ZipArchiveOutputStream( Files.newOutputStream( targetZipFile ) ) )
+    try( final ArchiveOutputStream<ZipArchiveEntry> o = new ZipArchiveOutputStream( Files.newOutputStream( targetZipFile ) ) )
     {
       for( final Path sourceFile : files )
       {
@@ -465,7 +466,7 @@ public final class HydPyUtils
           throw new IllegalStateException();
 
         // maybe skip directories for formats like AR that don't store directories
-        final ArchiveEntry entry = o.createArchiveEntry( sourceFile, sourceFile.getFileName().toString() );
+        final ZipArchiveEntry entry = o.createArchiveEntry( sourceFile, sourceFile.getFileName().toString() );
         o.putArchiveEntry( entry );
 
         FileUtils.copyFile( sourceFile.toFile(), o );
@@ -477,7 +478,7 @@ public final class HydPyUtils
 
   public static void unzipConditions( final Path sourceZipFile, final Path targetDir ) throws IOException
   {
-    try( final ArchiveInputStream i = new ZipArchiveInputStream( Files.newInputStream( sourceZipFile ) ) )
+    try( final ArchiveInputStream<ZipArchiveEntry> i = new ZipArchiveInputStream( Files.newInputStream( sourceZipFile ) ) )
     {
       ArchiveEntry entry = null;
       while( (entry = i.getNextEntry()) != null )

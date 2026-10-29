@@ -22,12 +22,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-import org.apache.commons.lang3.Validate;
 import org.hydpy.openda.server.HydPyServerClient.Poster;
 import org.joda.time.Instant;
 import org.openda.interfaces.IExchangeItem;
@@ -532,7 +532,7 @@ final class HydPyOpenDACaller
 
   public void writeConditions( final String instanceId, final File outputConditionsDir ) throws HydPyServerException
   {
-    Validate.notNull( outputConditionsDir );
+    Objects.requireNonNull( outputConditionsDir );
 
     // REMARK: we must set the current starting time to the last simulated time, as load_internalconditions
     // will load from the currently set start time, which is exactly present for the last simulated end time.

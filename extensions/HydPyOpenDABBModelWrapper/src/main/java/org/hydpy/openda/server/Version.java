@@ -11,8 +11,9 @@
  */
 package org.hydpy.openda.server;
 
-import org.apache.commons.lang3.text.StrMatcher;
-import org.apache.commons.lang3.text.StrTokenizer;
+import org.apache.commons.text.StringTokenizer;
+import org.apache.commons.text.matcher.StringMatcher;
+import org.apache.commons.text.matcher.StringMatcherFactory;
 
 /**
  * Represents a version either from HydPy or OpenDA.
@@ -37,8 +38,8 @@ final class Version implements Comparable<Version>
 
   public static Version parse( final String versionText ) throws HydPyServerException
   {
-    final StrMatcher charSetMatcher = StrMatcher.charSetMatcher( '.', 'a' );
-    final StrTokenizer tokenizer = new StrTokenizer( versionText, charSetMatcher );
+    final StringMatcher charSetMatcher = StringMatcherFactory.INSTANCE.charSetMatcher( '.', 'a' );
+    final StringTokenizer tokenizer = new StringTokenizer( versionText, charSetMatcher );
     tokenizer.setEmptyTokenAsNull( true );
 
     final String[] tokens = new String[3];

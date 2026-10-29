@@ -35,12 +35,14 @@ configurations {
 }
 
 dependencies {
-    implementation group: 'org.apache.httpcomponents', name: 'fluent-hc', version: '4.5.13'
-	implementation group: 'commons-io', name: 'commons-io', version: '2.11.0'
-	implementation group: 'org.apache.commons', name: 'commons-compress', version: '1.21'
-	implementation group: 'org.json', name: 'json', version: '20210307'
-	implementation group: 'org.eclipse.collections', name: 'eclipse-collections', version: '11.0.0'
-	implementation 'ch.randelshofer:fastdoubleparser:0.2.0'
+    implementation group: 'org.apache.httpcomponents', name: 'fluent-hc', version: '4.5.14'
+	implementation group: 'commons-io', name: 'commons-io', version: '2.22.0'
+    implementation group: 'org.apache.commons', name: 'commons-lang3', version: '3.21.0'
+	implementation group: 'org.apache.commons', name: 'commons-compress', version: '1.28.0'
+	implementation group: 'org.apache.commons', name: 'commons-text', version: '1.15.0'
+	implementation group: 'org.json', name: 'json', version: '20260814'
+	implementation group: 'org.eclipse.collections', name: 'eclipse-collections', version: '12.0.0'
+	implementation 'ch.randelshofer:fastdoubleparser:2.0.1'
 
 	// OpenDA shipf with slf4j-api (and uses it) bit doesn_'t ship with any StaticLoggerBinder
 	// So we add it here so in our case we avoid the ugly log messages about that
@@ -53,12 +55,11 @@ dependencies {
     // Those libs are part of OpenDA and will be automatically in the classpath when we run OpenDA with this extension.
     // They will be not included in our distribution. 
     openDaLibs group: 'joda-time', name: 'joda-time', version: '2.9.6'
-    openDaLibs group: 'org.apache.commons', name: 'commons-lang3', version: '3.4'
     openDaLibs group: 'org.apache.commons', name: 'commons-math3', version: '3.3'
 }
 
-// OpenDA 3.0.0 is currrently distributed with Java 1.8
-def javaVersion = JavaVersion.VERSION_1_8;
+// OpenDA 3.0.0 is currrently distributed with Java 11
+def javaVersion = JavaVersion.VERSION_11;
 
 java {
 	sourceCompatibility = javaVersion;

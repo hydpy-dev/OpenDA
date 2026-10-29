@@ -20,6 +20,8 @@ import org.hydpy.openda.noise.SpatialNoiseUtils;
 import org.hydpy.openda.noise.SpatialNoiseUtils.CoordinatesType;
 import org.openda.exchange.ArrayGeometryInfo;
 import org.openda.exchange.QuantityInfo;
+import org.openda.interfaces.IArray;
+import org.openda.interfaces.IQuantityInfo;
 import org.openda.utils.Array;
 import org.openda.utils.ConfigTree;
 
@@ -57,7 +59,15 @@ public final class SpatialNoiseGridGeometryFactory implements ISpatialNoiseGeome
     final int longitudeValueIndices[] = new int[] { 2 };
     final QuantityInfo latitudeQuantityInfo = null;
     final QuantityInfo longitudeQuantityInfo = null;
-    final ArrayGeometryInfo geometryInfo = new ArrayGeometryInfo( latitudeArray, latitudeValueIndices, latitudeQuantityInfo, longitudeArray, longitudeValueIndices, longitudeQuantityInfo, null, null, null );
+
+    final IArray heightArray = null;
+    final int[] heightValueIndices = null;
+    final IQuantityInfo heightQuantityInfo = null;
+
+    // final int[] activeCellMask = null; missing in full constructor, but set to null
+    final boolean isWGS84 = coordinatesType == CoordinatesType.WGS84;
+
+    final ArrayGeometryInfo geometryInfo = new ArrayGeometryInfo( latitudeArray, latitudeValueIndices, latitudeQuantityInfo, longitudeArray, longitudeValueIndices, longitudeQuantityInfo, heightArray, heightValueIndices, heightQuantityInfo, isWGS84 );
 
     if( separable )
       return new SpatialNoiseSeparableGridGeometry( horizontalCorrelationScale, coordinatesType, geometryInfo, x, y );

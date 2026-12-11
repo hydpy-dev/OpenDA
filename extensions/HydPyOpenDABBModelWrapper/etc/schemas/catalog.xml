@@ -1,0 +1,6 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+	<uri name="https://github.com/hydpy-dev/hydpy/releases/download/your-hydpy-version/HydPyConfigBase.xsd" uri="HydPyConfigBase.xsd" />
+	<uri name="https://github.com/hydpy-dev/hydpy/releases/download/your-hydpy-version/HydPyConfigMultipleRuns.xsd" uri="HydPyConfigMultipleRuns.xsd" />
+
+	<uri name="http://www.openda.org" uri="file://D:/Programme/OpenDA/openda_3.5.0/xmlSchemas/openDA.xsd" />
+</catalog>

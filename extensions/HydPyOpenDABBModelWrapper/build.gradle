@@ -18,9 +18,13 @@ eclipse {
 
 repositories {
     mavenCentral()
+    
+    maven { url = uri("https://artifacts.unidata.ucar.edu/repository/unidata-all/") }
+    
     // REMARK: inlcude openda libs as a flatDir repository, gradle buildship will then be able to declare the source attachments for eclipse.
     flatDir { 
         dirs 'externalLibs/OpenDA'
+        dirs 'externalLibs/OpenDA_unused'
 	}
 }
 
@@ -29,7 +33,7 @@ configurations {
         canBeResolved = false
         canBeConsumed = true
     }
-    
+
     compileOnly.extendsFrom openDaLibs
     testImplementation.extendsFrom openDaLibs
 }
@@ -46,16 +50,20 @@ dependencies {
 
 	// OpenDA shipf with slf4j-api (and uses it) bit doesn_'t ship with any StaticLoggerBinder
 	// So we add it here so in our case we avoid the ugly log messages about that
-	// REMARK: for the moment, we do not want this, because OpenDA only uses slf4j at some random
-	// places and does not really log something useful	
-	// runtimeOnly group: 'org.slf4j', name: 'slf4j-simple', version: '1.7.21', transitive: false
+	// In order to suppress excessive log output, edit simplelogger.properties 
+	runtimeOnly group: 'org.slf4j', name: 'slf4j-simple', version: '1.7.5' , transitive: false   
 
 	openDaLibs ':openda_core'
+	openDaLibs ':algorithms'
+	openDaLibs ':application'
+	openDaLibs ':models'
+	openDaLibs ':observers'
 
     // Those libs are part of OpenDA and will be automatically in the classpath when we run OpenDA with this extension.
     // They will be not included in our distribution. 
     openDaLibs group: 'joda-time', name: 'joda-time', version: '2.9.6'
     openDaLibs group: 'org.apache.commons', name: 'commons-math3', version: '3.3'
+    openDaLibs group: 'edu.ucar', name: 'netcdf', version: '4.3.23'
 }
 
 // OpenDA 3.0.0 is currrently distributed with Java 11

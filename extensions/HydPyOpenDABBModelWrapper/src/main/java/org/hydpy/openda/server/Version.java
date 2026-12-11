@@ -38,7 +38,7 @@ final class Version implements Comparable<Version>
 
   public static Version parse( final String versionText ) throws HydPyServerException
   {
-    final StringMatcher charSetMatcher = StringMatcherFactory.INSTANCE.charSetMatcher( '.', 'a' );
+    final StringMatcher charSetMatcher = StringMatcherFactory.INSTANCE.charSetMatcher( '.', 'a', 'd' );
     final StringTokenizer tokenizer = new StringTokenizer( versionText, charSetMatcher );
     tokenizer.setEmptyTokenAsNull( true );
 
@@ -52,6 +52,15 @@ final class Version implements Comparable<Version>
     }
 
     final int alphaPos = tokens[0].length() + tokens[1].length() + 1;
+
+    // HACKY hotfix for parsing version number of form 7.0dev0
+    if( tokens[2].startsWith( "ev" ) )
+    {
+      final int major = Integer.parseInt( tokens[0] );
+      final int minor = Integer.parseInt( tokens[1] );
+      return new Version( major, minor, 0, versionText.substring( alphaPos ), true );
+    }
+
     final boolean isAlpha = versionText.charAt( alphaPos ) == 'a';
 
     final int qualifierPos = alphaPos + tokens[2].length() + 2;

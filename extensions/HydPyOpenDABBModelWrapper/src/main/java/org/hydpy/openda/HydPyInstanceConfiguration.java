@@ -93,16 +93,16 @@ public final class HydPyInstanceConfiguration
     if( m_workingDir != null )
       replacements.put( "WORKINGDIR", m_workingDir.getAbsolutePath() );
 
-    final File inputConditionsDir = resolveDirectory( instanceId, replacements, m_inputConditionsPath, true );
-    final File outputConditionsDir = resolveDirectory( instanceId, replacements, m_outputConditionsPath, false );
-    final File seriesReaderDir = resolveDirectory( instanceId, replacements, m_seriesReaderPath, true );
-    final File seriesWriterDir = resolveDirectory( instanceId, replacements, m_seriesWriterPath, false );
-    final File outputControlDir = resolveDirectory( instanceId, replacements, m_outputControlPath, false );
+    final File inputConditionsDir = resolveDirectory( PROPERTY_INPUTCONDITIONSDIR, instanceId, replacements, m_inputConditionsPath, true );
+    final File outputConditionsDir = resolveDirectory( PROPERTY_OUTPUTCONDITIONSDIR, instanceId, replacements, m_outputConditionsPath, false );
+    final File seriesReaderDir = resolveDirectory( PROPERTY_SERIESREADERDIR, instanceId, replacements, m_seriesReaderPath, true );
+    final File seriesWriterDir = resolveDirectory( PROPERTY_SERIESWRITERDIR, instanceId, replacements, m_seriesWriterPath, false );
+    final File outputControlDir = resolveDirectory( PROPERTY_OUTPUTCONTROLDIR, instanceId, replacements, m_outputControlPath, false );
 
     return new HydPyInstanceDirs( inputConditionsDir, outputConditionsDir, seriesReaderDir, seriesWriterDir, outputControlDir );
   }
 
-  private File resolveDirectory( final String instanceId, final Map<String, String> replacements, final String path, final boolean checkExists )
+  private File resolveDirectory( final String propertyName, final String instanceId, final Map<String, String> replacements, final String path, final boolean checkExists )
   {
     if( HydPyServerManager.ANY_INSTANCE.equals( instanceId ) )
       return null;
@@ -117,7 +117,7 @@ public final class HydPyInstanceConfiguration
 
     if( checkExists && !normalizedDir.exists() )
     {
-      final String message = String.format( "Path '%s' resolved to '%s' but does not exist", path, normalizedDir );
+      final String message = String.format( "Property '%s': path '%s' resolved to '%s' but does not exist", propertyName, path, normalizedDir );
       throw new RuntimeException( message );
     }
 

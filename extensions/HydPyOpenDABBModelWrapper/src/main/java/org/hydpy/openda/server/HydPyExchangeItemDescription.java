@@ -37,4 +37,10 @@ public final class HydPyExchangeItemDescription
   {
     return m_role;
   }
+
+  @Override
+  public String toString( )
+  {
+    return m_id + "(" + m_role + ")";
+  }
 }

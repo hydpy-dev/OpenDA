@@ -28,9 +28,9 @@ final class DurationItem extends AbstractSingleServerItem<Long>
   }
 
   @Override
-  public Long parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText ) throws HydPyServerException
+  public Long parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue ) throws HydPyServerException
   {
-    return parseDuration( valueText );
+    return parseDuration( (String)jsonValue );
   }
 
   @Override
@@ -51,7 +51,7 @@ final class DurationItem extends AbstractSingleServerItem<Long>
   }
 
   @Override
-  public String printValue( final Long value )
+  public String toJson( final Long value )
   {
     return printDuration( value );
   }

@@ -29,8 +29,11 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 
 import org.hydpy.openda.server.HydPyServerClient.Poster;
+import org.hydpy.openda.utils.JsonUtils;
 import org.joda.time.Instant;
+import org.json.JSONObject;
 import org.openda.interfaces.IExchangeItem;
+import org.openda.interfaces.IExchangeItem.Role;
 
 /**
  * Handles the OpenDA specific way on how to call a HydPy-Server.
@@ -93,27 +96,27 @@ final class HydPyOpenDACaller
     /* Retrieve initial state and also init-dates and stepsize */
     // REMARK: HydPy always need instanceId; we give fake one here
     m_client.debugOut( m_name, "requesting fixed item states and initial time-grid" );
-    final Properties props = m_client.get( HydPyServerManager.ANY_INSTANCE ) //
+    final JSONObject response = m_client.get( HydPyServerManager.ANY_INSTANCE ) //
         /* and also query the initialization time grid (i.e. time span and step with which the HydPy is configured */
         .method( "GET_query_initialisationtimegrid" ) //
         .execute();
 
-    m_firstDateValue = props.getProperty( ITEM_ID_FIRST_DATE_INIT );
-    m_lastDateValue = props.getProperty( ITEM_ID_LAST_DATE_INIT );
-    final String stepValue = props.getProperty( ITEM_ID_STEP_SIZE );
+    m_firstDateValue = response.getString( ITEM_ID_FIRST_DATE_INIT );
+    m_lastDateValue = response.getString( ITEM_ID_LAST_DATE_INIT );
+    final String stepValue = response.getString( ITEM_ID_STEP_SIZE );
 
     /* remove time grid related, as they do not represent items */
-    props.remove( ITEM_ID_FIRST_DATE_INIT );
-    props.remove( ITEM_ID_LAST_DATE_INIT );
-    props.remove( ITEM_ID_STEP_SIZE );
+    response.remove( ITEM_ID_FIRST_DATE_INIT );
+    response.remove( ITEM_ID_LAST_DATE_INIT );
+    response.remove( ITEM_ID_STEP_SIZE );
 
     /* add fixed grid items and determine step seconds */
-    final AbstractServerItem<Long> stepItem = AbstractServerItem.newDurationItem( HydPyModelInstance.ITEM_ID_STEP_SIZE );
+    final AbstractServerItem<Long> stepItem = AbstractServerItem.newDurationItem( HydPyModelInstance.ITEM_ID_STEP_SIZE, Role.InOut );
     m_stepSeconds = stepItem.parseValue( null, null, 0l, stepValue );
 
     /* REMARK: HydPy thinks in time interval, but OpenDA does not. We always adjust by one timestep when reading/writing to/from HydPy */
-    items.add( AbstractServerItem.newTimeItem( HydPyModelInstance.ITEM_ID_FIRST_DATE ) );
-    items.add( AbstractServerItem.newTimeItem( HydPyModelInstance.ITEM_ID_LAST_DATE ) );
+    items.add( AbstractServerItem.newTimeItem( HydPyModelInstance.ITEM_ID_FIRST_DATE, Role.InOut ) );
+    items.add( AbstractServerItem.newTimeItem( HydPyModelInstance.ITEM_ID_LAST_DATE, Role.InOut ) );
     items.add( stepItem );
 
     /* build item index */
@@ -141,19 +144,27 @@ final class HydPyOpenDACaller
 
   private List<AbstractServerItem< ? >> requestItems( ) throws HydPyServerException
   {
-    final Properties props = m_client.get( null ) //
+    final JSONObject responseTypes = m_client.get( null ) //
         .method( "GET_query_itemtypes" ) //
+        // .method( "GET_query_itemmetadata" ) //
         .execute();
 
-    final List<AbstractServerItem< ? >> items = new ArrayList<>( props.size() );
+//    final JSONObject responseMetadata = new JSONObject();
+    // FIXME
+    final JSONObject responseMetadata = m_client.get( null ) //
+        .method( "GET_query_itemmetadata" ) //
+        .execute();
 
-    for( final String itemId : props.stringPropertyNames() )
+    final List<AbstractServerItem< ? >> items = new ArrayList<>( responseTypes.length() );
+
+    for( final String itemId : responseTypes.keySet() )
     {
-      final String value = props.getProperty( itemId );
-
+      final String value = responseTypes.getString( itemId );
       final String[] itemNames = getItemNames( itemId );
 
-      final AbstractServerItem< ? > item = AbstractServerItem.fromHydPyType( itemId, value, itemNames );
+      final Properties metadata = JsonUtils.fromJsonAsProperties( responseMetadata.opt( itemId ) );
+
+      final AbstractServerItem< ? > item = AbstractServerItem.fromHydPyType( itemId, value, itemNames, metadata );
       items.add( item );
     }
 
@@ -193,7 +204,7 @@ final class HydPyOpenDACaller
     if( seriesWriterDir != null )
     {
       caller.method( "POST_register_serieswriterdir" ) //
-          .body( ARGUMENT_SERIESWRITERDIR, seriesWriterDir.getAbsolutePath() ); //
+          .bodyValue( ARGUMENT_SERIESWRITERDIR, seriesWriterDir.getAbsolutePath() ); //
     }
 
     /* register directory for reading series */
@@ -201,7 +212,7 @@ final class HydPyOpenDACaller
     if( seriesReaderDir != null )
     {
       caller.method( "POST_register_seriesreaderdir" ) //
-          .body( ARGUMENT_SERIESREADERDIR, seriesReaderDir.toString() ); //
+          .bodyValue( ARGUMENT_SERIESREADERDIR, seriesReaderDir.toString() ); //
     }
 
     /* Load conditions but only if they exist */
@@ -213,7 +224,7 @@ final class HydPyOpenDACaller
 
       // REMARK: OpenDa will purge all old instance dirs, so we cannot reuse that structure
       caller.method( "POST_register_inputconditiondir" ) //
-          .body( ARGUMENT_INPUTCONDITIONDIR, realInputConditionsDir.toString() ) //
+          .bodyValue( ARGUMENT_INPUTCONDITIONDIR, realInputConditionsDir.toString() ) //
           .method( "GET_load_conditions" ) //
           .method( "GET_save_internalconditions" ) //
           .method( "GET_update_conditionitemvalues" ) //
@@ -228,18 +239,23 @@ final class HydPyOpenDACaller
       /* register default values into instance-state if we did not load them ourself */
       caller.method( "GET_register_initialitemvalues" ); //
 
-    final Properties props = caller //
+    final JSONObject response = caller //
 
         /*
          * set simulation-dates
          * We always set the initial simulation dates to the init dates of HydPy, as OpenDa we request those to initialize their simulation-range
          */
         .method( "POST_register_simulationdates" ) //
-        .body( HydPyModelInstance.ITEM_ID_FIRST_DATE, m_firstDateValue ) //
-        .body( HydPyModelInstance.ITEM_ID_LAST_DATE, m_lastDateValue ) //
+        .bodyValue( HydPyModelInstance.ITEM_ID_FIRST_DATE, m_firstDateValue ) //
+        .bodyValue( HydPyModelInstance.ITEM_ID_LAST_DATE, m_lastDateValue ) //
+
+        /* read non-jit-series */
+        // FIXME: we should do this to support non-jit-mode, however it does currently not work, as it is unclear what we need to activate in the current
+        // hydpy-instacnce
+        // .method( "GET_load_allseries" ) //
 
         /* and fetch them */
-        // FIXME: we already share item values between instances if they are marked as such (.shared)
+        // FIXME: we already share item values between instances if they are marked as such (hydpyioobject.shared=true)
         // but we still request them, because we can't request individual items
         .method( "GET_query_itemvalues" ) //
         .method( "GET_query_simulationdates" ) //
@@ -250,7 +266,7 @@ final class HydPyOpenDACaller
     FileDeletionThread.instance().addFilesForDeletion( tempFilesToDelete );
 
     /* pre-parse items */
-    final Map<String, Object> preValues = preParseValuesOrGetShared( props, SHARED_INITIAL_STATE );
+    final Map<String, Object> preValues = preParseValuesOrGetShared( response, SHARED_INITIAL_STATE );
 
     final HydPyExchangeCache instanceCache = new HydPyExchangeCache( preValues );
     m_instanceCaches.put( instanceId, instanceCache );
@@ -310,25 +326,25 @@ final class HydPyOpenDACaller
     return values;
   }
 
-  private Map<String, Object> preParseValuesOrGetShared( final Properties props, final Map<String, Object> sharedState ) throws HydPyServerException
+  private Map<String, Object> preParseValuesOrGetShared( final JSONObject response, final Map<String, Object> sharedState ) throws HydPyServerException
   {
-    final Instant startTime = new Instant( props.get( HydPyModelInstance.ITEM_ID_FIRST_DATE ) );
-    final Instant endTime = new Instant( props.get( HydPyModelInstance.ITEM_ID_LAST_DATE ) );
+    final Instant startTime = new Instant( response.getString( HydPyModelInstance.ITEM_ID_FIRST_DATE ) );
+    final Instant endTime = new Instant( response.getString( HydPyModelInstance.ITEM_ID_LAST_DATE ) );
 
     final Map<String, Object> preValues = new TreeMap<>();
 
-    for( final String property : props.stringPropertyNames() )
+    for( final String property : response.keySet() )
     {
-      final String valueText = props.getProperty( property );
+      final Object jsonValue = response.get( property );
 
-      final Object value = preParseValueOrGetShared( property, valueText, sharedState, startTime, endTime );
+      final Object value = preParseValueOrGetShared( property, jsonValue, sharedState, startTime, endTime );
       preValues.put( property, value );
     }
 
     return preValues;
   }
 
-  private Object preParseValueOrGetShared( final String property, final String valueText, final Map<String, Object> sharedState, final Instant startTime, final Instant endTime ) throws HydPyServerException
+  private Object preParseValueOrGetShared( final String property, final Object jsonValue, final Map<String, Object> sharedState, final Instant startTime, final Instant endTime ) throws HydPyServerException
   {
     final AbstractServerItem<Object> item = getItem( property );
 
@@ -341,7 +357,7 @@ final class HydPyOpenDACaller
     }
 
     /* really parse the value */
-    final Object value = item.parseValue( startTime, endTime, m_stepSeconds, valueText );
+    final Object value = item.parseValue( startTime, endTime, m_stepSeconds, jsonValue );
 
     /* remember in shared state if it is the first time */
     if( item.isInitialStateShared() && sharedState != null )
@@ -377,8 +393,8 @@ final class HydPyOpenDACaller
       final List<IExchangeItem> exItems = getItemsFor( serverItem, allExItems );
       if( exItems != null )
       {
-        final String valueText = instanceCache.printItemValue( serverItem, exItems, currentStartTimeNextStep, currentEndTime );
-        caller.body( serverItem.getId(), valueText );
+        final Object jsonValue = instanceCache.toJson( serverItem, exItems, currentStartTimeNextStep, currentEndTime );
+        caller.bodyValue( serverItem.getId(), jsonValue );
       }
     }
 
@@ -427,16 +443,17 @@ final class HydPyOpenDACaller
     {
       m_itemNames = new HashMap<>();
 
-      final Properties props = m_client.get( null ) //
+      final JSONObject response = m_client.get( null ) //
           .method( "GET_query_itemsubnames" ) //
           .execute();
 
       /* fetch and parse and the names */
-      final Set<String> itemIds = props.stringPropertyNames();
+      final Set<String> itemIds = response.keySet();
       for( final String item : itemIds )
       {
-        final String value = props.getProperty( item );
-        final String[] itemNames = HydPyUtils.parseStringArray( value );
+        final Object jsonValue = response.get( item );
+
+        final String[] itemNames = JsonUtils.fromJsonAsStringArray( jsonValue );
         /* we cache them, because they never change, and we get them all at once */
         m_itemNames.put( item, itemNames );
       }
@@ -457,10 +474,10 @@ final class HydPyOpenDACaller
     {
       caller //
           .method( "POST_register_inputconditiondir" ) //
-          .body( ARGUMENT_INPUTCONDITIONDIR, stateConditionsDir.getAbsolutePath() ); //
+          .bodyValue( ARGUMENT_INPUTCONDITIONDIR, stateConditionsDir.getAbsolutePath() ); //
     }
 
-    final Properties props = caller //
+    final JSONObject response = caller //
         .method( "GET_load_conditions" ) //
         .method( "GET_save_internalconditions" ) //
         .method( "GET_update_conditionitemvalues" ) //
@@ -469,7 +486,7 @@ final class HydPyOpenDACaller
         .execute();
 
     /* pre-parse items */
-    final Map<String, Object> preValues = preParseValuesOrGetShared( props, null );
+    final Map<String, Object> preValues = preParseValuesOrGetShared( response, null );
 
     final HydPyExchangeCache instanceCache = m_instanceCaches.get( instanceId );
     return parseItemValues( instanceCache, preValues );
@@ -512,13 +529,13 @@ final class HydPyOpenDACaller
       caller //
           .method( "POST_register_outputcontroldir" ) //
           .method( "GET_save_controls" ) //
-          .body( ARGUMENT_OUTPUTCONTROLDIR, outputControlDir.getAbsolutePath() );
+          .bodyValue( ARGUMENT_OUTPUTCONTROLDIR, outputControlDir.getAbsolutePath() );
     }
 
-    final Properties props = caller.execute();
+    final JSONObject response = caller.execute();
 
     /* pre-parse items */
-    final Map<String, Object> preValues = preParseValuesOrGetShared( props, null );
+    final Map<String, Object> preValues = preParseValuesOrGetShared( response, null );
 
     /* remember last simulation end time for potential following calls to writeConditions */
     final Instant endSimulationTime = (Instant)preValues.get( HydPyModelInstance.ITEM_ID_LAST_DATE );
@@ -530,7 +547,13 @@ final class HydPyOpenDACaller
     return simulationResult;
   }
 
-  public void writeConditions( final String instanceId, final File outputConditionsDir ) throws HydPyServerException
+  /**
+   * Write conditions for the current end-time of the last simulation run.
+   *
+   * @param writeAllSeries
+   *          Additionally also write all series (see hydpy servertools#GET_save_allseries). This should typically be used shortly before shutting down the hydpy-server.
+   */
+  public void writeConditions( final String instanceId, final File outputConditionsDir, @SuppressWarnings( "unused" ) final boolean writeAllSeries ) throws HydPyServerException
   {
     Objects.requireNonNull( outputConditionsDir );
 
@@ -548,22 +571,22 @@ final class HydPyOpenDACaller
 
     final TimeItem startItem = (TimeItem)m_itemIndex.get( HydPyModelInstance.ITEM_ID_FIRST_DATE );
     final TimeItem endItem = (TimeItem)m_itemIndex.get( HydPyModelInstance.ITEM_ID_LAST_DATE );
-    final String startTimeText = startItem.printValue( startTime );
-    final String endTimeText = startItem.printValue( endTime );
+    final String startTimeText = startItem.toJson( startTime );
+    final String endTimeText = startItem.toJson( endTime );
 
     /* we also need the current simulation range in order to restare it later */
-    final Properties simulationRangeProperties = m_client.get( instanceId ) //
+    final JSONObject simulationRangeResponse = m_client.get( instanceId ) //
         .method( "GET_activate_simulationdates" ) //
         .method( "GET_query_simulationdates" ) //
         .execute();
-    final String originalStartTimeText = simulationRangeProperties.getProperty( HydPyModelInstance.ITEM_ID_FIRST_DATE );
-    final String originalEndTimeText = simulationRangeProperties.getProperty( HydPyModelInstance.ITEM_ID_LAST_DATE );
+    final String originalStartTimeText = simulationRangeResponse.getString( HydPyModelInstance.ITEM_ID_FIRST_DATE );
+    final String originalEndTimeText = simulationRangeResponse.getString( HydPyModelInstance.ITEM_ID_LAST_DATE );
 
-    m_client.post( instanceId ) //
+    final Poster conditionsPoster = m_client.post( instanceId ) //
         /* set simulation range to fake range */
         .method( "POST_register_simulationdates" ) //
-        .body( startItem.getId(), startTimeText ) //
-        .body( endItem.getId(), endTimeText ) //
+        .bodyValue( startItem.getId(), startTimeText ) //
+        .bodyValue( endItem.getId(), endTimeText ) //
         .method( "GET_activate_simulationdates" ) //
 
         /* restore conditions for current instance and save those */
@@ -572,17 +595,23 @@ final class HydPyOpenDACaller
         .method( "GET_activate_changeitemvalues" ) //
 
         .method( "POST_register_outputconditiondir" ) //
-        .body( ARGUMENT_OUTPUTCONDITIONDIR, outputConditionsDir.getAbsolutePath() ) //
-        .method( "GET_save_conditions" ) //
+        .bodyValue( ARGUMENT_OUTPUTCONDITIONDIR, outputConditionsDir.getAbsolutePath() ) //
+        .method( "GET_save_conditions" ); //
 
-        .execute();
+    // FIXME: we should do this to support non-jit-mode, however it does currently not work, as it is unclear what we need to activate in the current
+    // hydpy-instance
+    // Currently, no timeseries are written even if GET_save_allseries is called
+    // if( writeAllSeries )
+    // conditionsPoster.method( "GET_save_allseries" );
+
+    conditionsPoster.execute();
 
     /* set simulation range to fake range, because anytime (e.g. during restoreInternalState) a query_items may occur */
     // REMARK: must be a separate call because the item-id's in the body are the same.
     m_client.post( instanceId ) //
         .method( "POST_register_simulationdates" ) //
-        .body( startItem.getId(), originalStartTimeText ) //
-        .body( endItem.getId(), originalEndTimeText ) //
+        .bodyValue( startItem.getId(), originalStartTimeText ) //
+        .bodyValue( endItem.getId(), originalEndTimeText ) //
         .method( "GET_activate_simulationdates" ) //
         .execute();
   }

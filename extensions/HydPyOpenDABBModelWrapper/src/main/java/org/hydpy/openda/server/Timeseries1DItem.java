@@ -12,6 +12,7 @@
 package org.hydpy.openda.server;
 
 import org.joda.time.Instant;
+import org.json.JSONArray;
 import org.openda.exchange.ArrayExchangeItem;
 import org.openda.exchange.ArrayTimeInfo;
 import org.openda.interfaces.IArray;
@@ -30,9 +31,9 @@ public class Timeseries1DItem extends AbstractSingleServerItem<Timeseries1D>
   }
 
   @Override
-  public Timeseries1D parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText )
+  public Timeseries1D parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue )
   {
-    return Timeseries1D.fromHydPy( startTime, endTime, stepSeconds, valueText );
+    return Timeseries1D.fromHydPy( startTime, endTime, stepSeconds, jsonValue );
   }
 
   @Override
@@ -62,9 +63,9 @@ public class Timeseries1DItem extends AbstractSingleServerItem<Timeseries1D>
   }
 
   @Override
-  public String printValue( final Timeseries1D timeseries )
+  public JSONArray toJson( final Timeseries1D timeseries )
   {
-    return timeseries.printHydPy();
+    return timeseries.toJson();
   }
 
   @Override

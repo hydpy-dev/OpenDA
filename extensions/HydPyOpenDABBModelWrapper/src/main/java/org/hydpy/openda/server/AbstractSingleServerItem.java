@@ -29,15 +29,15 @@ abstract class AbstractSingleServerItem<TYPE> extends AbstractServerItem<TYPE>
 
   public AbstractSingleServerItem( final String id, final Role role, final boolean isInitialStateShared )
   {
-    super( isInitialStateShared );
+    super( id, isInitialStateShared );
 
     m_description = new HydPyExchangeItemDescription( id, role );
   }
 
   @Override
-  public final String getId( )
+  public final String toString( )
   {
-    return m_description.getId();
+    return getClass().getSimpleName() + " - " + m_description.toString();
   }
 
   @Override

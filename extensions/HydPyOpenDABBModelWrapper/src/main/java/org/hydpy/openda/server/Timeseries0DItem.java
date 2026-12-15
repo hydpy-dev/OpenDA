@@ -13,10 +13,14 @@ package org.hydpy.openda.server;
 
 import java.util.Arrays;
 
+import org.hydpy.openda.utils.JsonUtils;
 import org.joda.time.Instant;
+import org.json.JSONArray;
 import org.openda.exchange.timeseries.TimeSeries;
+import org.openda.interfaces.IArray;
 import org.openda.interfaces.IExchangeItem;
 import org.openda.interfaces.IExchangeItem.Role;
+import org.openda.utils.Array;
 
 /**
  * @author Gernot Belger
@@ -29,11 +33,12 @@ final class Timeseries0DItem extends AbstractSingleServerItem<Timeseries0D>
   }
 
   @Override
-  public Timeseries0D parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText ) throws HydPyServerException
+  public Timeseries0D parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue ) throws HydPyServerException
   {
     try
     {
-      final double[] value = HydPyUtils.parseDoubleArray( valueText );
+      final IArray array = JsonUtils.fromJsonAsNumericArray( jsonValue );
+      final double[] value = array.getValuesAsDoubles( false );
 
       final double[] times = HydPyUtils.buildTimes( value.length, startTime, stepSeconds, endTime );
 
@@ -64,9 +69,11 @@ final class Timeseries0DItem extends AbstractSingleServerItem<Timeseries0D>
   }
 
   @Override
-  public String printValue( final Timeseries0D value )
+  public JSONArray toJson( final Timeseries0D value )
   {
-    return HydPyUtils.printDoubleArray( value.getValues() );
+    final double[] values = value.getValues();
+    final Array array = new Array( values, new int[] { values.length }, false );
+    return JsonUtils.toJsonArray( array );
   }
 
   @Override

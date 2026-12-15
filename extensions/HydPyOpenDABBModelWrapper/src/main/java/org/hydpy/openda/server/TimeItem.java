@@ -35,9 +35,9 @@ final class TimeItem extends AbstractSingleServerItem<Instant>
   }
 
   @Override
-  public Instant parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText )
+  public Instant parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue )
   {
-    return Instant.parse( valueText, HYD_PY_DATE_TIME_PARSER );
+    return Instant.parse( (String)jsonValue, HYD_PY_DATE_TIME_PARSER );
   }
 
   @Override
@@ -84,7 +84,7 @@ final class TimeItem extends AbstractSingleServerItem<Instant>
   }
 
   @Override
-  public String printValue( final Instant value )
+  public String toJson( final Instant value )
   {
     return HYD_PY_DATE_TIME_PARSER.print( value );
   }

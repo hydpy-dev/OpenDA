@@ -86,7 +86,7 @@ public final class HydPyModelInstance
   {
     try
     {
-      final Future<Void> future = m_server.writeConditions( m_instanceId, outputConditionsFileOrDir );
+      final Future<Void> future = m_server.writeConditions( m_instanceId, outputConditionsFileOrDir, false );
       // REMARK: block until everything is written in this case
       future.get();
     }
@@ -102,6 +102,6 @@ public final class HydPyModelInstance
     if( outputConditionsDir == null )
       return null;
 
-    return m_server.writeConditions( m_instanceId, outputConditionsDir );
+    return m_server.writeConditions( m_instanceId, outputConditionsDir, true );
   }
 }

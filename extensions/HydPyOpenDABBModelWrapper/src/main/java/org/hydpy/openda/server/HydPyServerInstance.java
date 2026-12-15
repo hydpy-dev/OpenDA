@@ -189,12 +189,12 @@ final class HydPyServerInstance
     m_pendingTasks.add( future );
   }
 
-  public synchronized Future<Void> writeConditions( final String instanceId, final File outputConditionsDir ) throws HydPyServerException
+  public synchronized Future<Void> writeConditions( final String instanceId, final File outputConditionsDir, final boolean writeAllSeries ) throws HydPyServerException
   {
     checkPendingTasks();
 
     final Callable<Void> callable = ( ) -> {
-      getServer().writeConditions( instanceId, outputConditionsDir );
+      getServer().writeConditions( instanceId, outputConditionsDir, writeAllSeries );
       return null;
     };
 

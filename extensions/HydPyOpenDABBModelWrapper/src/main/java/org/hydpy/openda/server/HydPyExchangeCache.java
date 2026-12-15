@@ -57,7 +57,7 @@ class HydPyExchangeCache
     return item.toExchangeItems( newModelRangeValue );
   }
 
-  public <T> String printItemValue( final AbstractServerItem<T> serverItem, final List<IExchangeItem> exItems, final Instant currentStartTime, final Instant currentEndTime )
+  public <T> Object toJson( final AbstractServerItem<T> serverItem, final List<IExchangeItem> exItems, final Instant currentStartTime, final Instant currentEndTime )
   {
     final T modelRangeValue = serverItem.toValue( exItems );
 
@@ -70,6 +70,6 @@ class HydPyExchangeCache
      */
     final T currentRangeValue = serverItem.restrictToCurrentRange( modelRangeValue, currentStartTime, currentEndTime );
 
-    return serverItem.printValue( currentRangeValue );
+    return serverItem.toJson( currentRangeValue );
   }
 }

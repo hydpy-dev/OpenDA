@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 import org.apache.commons.lang3.StringUtils;
+import org.hydpy.openda.utils.PropertiesUtils;
 
 /**
  * @author Gernot Belger
@@ -48,6 +49,8 @@ final class HydPyServerConfiguration
   private static final String PROPERTY_LOG_MODE = "logMode"; //$NON-NLS-1$
 
   private static final String PROPERTY_LOG_DIRECTORY = "logDirectory"; //$NON-NLS-1$
+
+  private static final String PROPERTY_JSON_INDENT = "jsonIndent";
 
   private static final String ENVIRONMENT_HYD_PY_PYTHON_EXE = "HYD_PY_PYTHON_EXE"; //$NON-NLS-1$
 
@@ -90,6 +93,8 @@ final class HydPyServerConfiguration
 
   public LogMode logMode;
 
+  public int jsonIndent;
+
   public final Path logDirectory;
 
   public final int timeout;
@@ -103,33 +108,35 @@ final class HydPyServerConfiguration
     hydPyScript = getLocalOrSystemPropertyAsString( args, PROPERTY_HYD_PY_SCRIPT_PATH, ENVIRONMENT_HYD_PY_SCRIPT_PATH, HYD_PY_SCRIPT_PATH_DEFAULT );
 
     /* Everything else from model.xml arguments */
-    startPort = HydPyUtils.getRequiredPropertyAsInt( args, PROPERTY_SERVER_PORT );
+    startPort = PropertiesUtils.getRequiredPropertyAsInt( args, PROPERTY_SERVER_PORT );
 
-    maxProcesses = HydPyUtils.getOptionalPropertyAsInt( args, PROPERTY_SERVER_MAX_PROCESSES, 1 );
+    maxProcesses = PropertiesUtils.getOptionalPropertyAsInt( args, PROPERTY_SERVER_MAX_PROCESSES, 1 );
     if( maxProcesses < 1 )
       throw new RuntimeException( String.format( "Argument '%s': must be positive", PROPERTY_SERVER_MAX_PROCESSES ) );
 
     if( startPort + maxProcesses - 1 > 0xFFFF )
       throw new RuntimeException( String.format( "Arguments '%s'+'%s': exceeds maximal possible port 0xFFFF", PROPERTY_SERVER_PORT, PROPERTY_SERVER_MAX_PROCESSES ) );
 
-    parallelStartup = HydPyUtils.getOptionalPropertyAsBoolean( args, PROPERTY_SERVER_PARALLEL_STARTUP, false );
-    preStarted = HydPyUtils.getOptionalPropertyAsBoolean( args, PROPERTY_SERVER_PRE_STARTED, false );
+    parallelStartup = PropertiesUtils.getOptionalPropertyAsBoolean( args, PROPERTY_SERVER_PARALLEL_STARTUP, false );
+    preStarted = PropertiesUtils.getOptionalPropertyAsBoolean( args, PROPERTY_SERVER_PRE_STARTED, false );
 
-    initRetrySeconds = HydPyUtils.getRequiredPropertyAsInt( args, PROPERTY_INITIALIZE_SECONDS );
+    initRetrySeconds = PropertiesUtils.getRequiredPropertyAsInt( args, PROPERTY_INITIALIZE_SECONDS );
 
-    final String projectDirArgument = HydPyUtils.getRequiredProperty( args, PROPERTY_PROJECT_PATH );
+    final String projectDirArgument = PropertiesUtils.getRequiredProperty( args, PROPERTY_PROJECT_PATH );
     modelDir = workingDir.resolve( projectDirArgument ).normalize();
     if( !Files.isDirectory( modelDir ) )
       throw new RuntimeException( String.format( "Argument '%s': Directory does not exist: %s", PROPERTY_PROJECT_PATH, modelDir ) );
 
-    modelName = HydPyUtils.getRequiredProperty( args, PROPERTY_PROJECT_NAME );
+    modelName = PropertiesUtils.getRequiredProperty( args, PROPERTY_PROJECT_NAME );
 
-    final String configFileArgument = HydPyUtils.getRequiredProperty( args, PROPERTY_CONFIG_FILE );
+    final String configFileArgument = PropertiesUtils.getRequiredProperty( args, PROPERTY_CONFIG_FILE );
     configFile = workingDir.resolve( configFileArgument ).normalize();
     if( !Files.isRegularFile( configFile ) )
       throw new RuntimeException( String.format( "Argument '%s': File does not exist: %s", PROPERTY_CONFIG_FILE, configFile ) );
 
-    logMode = HydPyUtils.getOptionalPropertyAsEnum( args, PROPERTY_LOG_MODE, LogMode.off );
+    logMode = PropertiesUtils.getOptionalPropertyAsEnum( args, PROPERTY_LOG_MODE, LogMode.off );
+
+    jsonIndent = PropertiesUtils.getOptionalPropertyAsInt( args, PROPERTY_JSON_INDENT, 0 );
 
     final String logDirectoryArgument = args.getProperty( PROPERTY_LOG_DIRECTORY, null );
     logDirectory = logDirectoryArgument == null ? null : workingDir.resolve( logDirectoryArgument ).normalize();
@@ -137,7 +144,7 @@ final class HydPyServerConfiguration
     if( logMode == LogMode.file && logDirectoryArgument == null )
       throw new RuntimeException( String.format( "Argument '%s': set to '%s', but '%s' not set", PROPERTY_LOG_DIRECTORY, LogMode.file, PROPERTY_LOG_DIRECTORY ) );
 
-    timeout = 1000 * HydPyUtils.getOptionalPropertyAsInt( args, PROPERTY_TIMEOUT_SECONDS, 60 );
+    timeout = 1000 * PropertiesUtils.getOptionalPropertyAsInt( args, PROPERTY_TIMEOUT_SECONDS, 60 );
   }
 
   private String getLocalOrSystemPropertyAsString( final Properties args, final String localKey, final String environmentKey, final String defaultValue )
@@ -146,6 +153,6 @@ final class HydPyServerConfiguration
     if( !StringUtils.isBlank( localValue ) )
       return localValue;
 
-    return HydPyUtils.getOptionalSystemProperty( environmentKey, defaultValue );
+    return PropertiesUtils.getOptionalSystemProperty( environmentKey, defaultValue );
   }
 }

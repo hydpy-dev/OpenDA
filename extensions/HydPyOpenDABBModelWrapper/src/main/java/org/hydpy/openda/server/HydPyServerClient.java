@@ -12,22 +12,17 @@
 package org.hydpy.openda.server;
 
 import java.io.PrintStream;
-import java.io.StringReader;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.StatusLine;
+import org.apache.http.client.HttpResponseException;
 import org.apache.http.client.fluent.Request;
 import org.apache.http.client.utils.URIBuilder;
 import org.apache.http.entity.ContentType;
-import org.apache.http.util.EntityUtils;
+import org.json.JSONObject;
 
 /**
  * Represents a client calling a HydPy server process which handles the basic http calls.
@@ -54,14 +49,14 @@ final class HydPyServerClient
       return me;
     }
 
-    public final Properties execute( ) throws HydPyServerException
+    public final JSONObject execute( ) throws HydPyServerException
     {
       final String methods = String.join( ",", m_methods );
 
       return doExecute( HydPyServerClient.this, m_instanceId, methods );
     }
 
-    protected abstract Properties doExecute( HydPyServerClient client, String instanceId, String methods ) throws HydPyServerException;
+    protected abstract JSONObject doExecute( HydPyServerClient client, String instanceId, String methods ) throws HydPyServerException;
   }
 
   public final class Getter extends Caller<Getter>
@@ -72,7 +67,7 @@ final class HydPyServerClient
     }
 
     @Override
-    protected Properties doExecute( final HydPyServerClient client, final String instanceId, final String methods ) throws HydPyServerException
+    protected JSONObject doExecute( final HydPyServerClient client, final String instanceId, final String methods ) throws HydPyServerException
     {
       return client.callGet( instanceId, methods );
     }
@@ -80,23 +75,26 @@ final class HydPyServerClient
 
   public final class Poster extends Caller<Poster>
   {
-    private final StringBuffer m_body = new StringBuffer();
+    private final JSONObject m_body = new JSONObject();
 
     public Poster( final String instanceId )
     {
       super( instanceId );
     }
 
-    public Poster body( final String key, final String value )
+    public Poster bodyValue( final String key, final Object value )
     {
-      m_body.append( key ).append( '=' ).append( value ).append( '\r' ).append( '\n' );
+      if( m_body.has( key ) )
+        throw new IllegalStateException( String.format( "Value for key '%s' already set", key ) );
+
+      m_body.put( key, value );
       return this;
     }
 
     @Override
-    protected Properties doExecute( final HydPyServerClient client, final String instanceId, final String methods ) throws HydPyServerException
+    protected JSONObject doExecute( final HydPyServerClient client, final String instanceId, final String methods ) throws HydPyServerException
     {
-      return client.callPost( instanceId, methods, m_body.toString() );
+      return client.callPost( instanceId, methods, m_body );
     }
   }
 
@@ -118,14 +116,17 @@ final class HydPyServerClient
 
   private final PrintStream m_debugOut;
 
-  public HydPyServerClient( final URI address, final PrintStream debugOut, final int timeoutMillis )
+  private final int m_jsonIndent;
+
+  public HydPyServerClient( final URI address, final PrintStream debugOut, final int jsonIndent, final int timeoutMillis )
   {
     m_address = address;
     m_debugOut = debugOut;
+    m_jsonIndent = jsonIndent;
     m_timeoutMillis = timeoutMillis;
   }
 
-  private HttpEntity callGet( final URI endpoint, final int timeout ) throws HydPyServerException
+  private JSONObject callGet( final URI endpoint, final int timeout ) throws HydPyServerException
   {
     m_debugOut.println( "Calling GET:" );
     m_debugOut.println( endpoint );
@@ -134,34 +135,9 @@ final class HydPyServerClient
     return callServer( request, timeout );
   }
 
-  private Properties callGetAndParse( final URI endpoint, final int timeoutMillis ) throws HydPyServerException
+  private JSONObject callGetAndParse( final URI endpoint, final int timeoutMillis ) throws HydPyServerException
   {
-    final HttpEntity entity = callGet( endpoint, timeoutMillis );
-    return parseAsProperties( entity );
-  }
-
-  private Properties parseAsProperties( final HttpEntity entity ) throws HydPyServerException
-  {
-    try
-    {
-      final Properties props = new Properties();
-
-      final String content = EntityUtils.toString( entity );
-
-      m_debugOut.println( "Received from HydPy Server:" );
-      m_debugOut.println( content );
-
-      final StringReader reader = new StringReader( content );
-
-      props.load( reader );
-      return props;
-    }
-    catch( final Exception e )
-    {
-      e.printStackTrace();
-
-      throw new HydPyServerException( "Failed to read HydPy-Server response", e );
-    }
+    return callGet( endpoint, timeoutMillis );
   }
 
   private URI buildEndpoint( final String path, final String instanceId, final String methods ) throws HydPyServerException
@@ -182,44 +158,40 @@ final class HydPyServerClient
     }
   }
 
-  private Properties callPostAndParse( final URI endpoint, final int timeout, final String body ) throws HydPyServerException
+  private JSONObject callPostAndParse( final URI endpoint, final int timeout, final JSONObject body ) throws HydPyServerException
   {
-    final HttpEntity response = callPost( endpoint, timeout, body );
-    return parseAsProperties( response );
+    return callPost( endpoint, timeout, body );
   }
 
-  private HttpEntity callPost( final URI endpoint, final int timeout, final String body ) throws HydPyServerException
+  private JSONObject callPost( final URI endpoint, final int timeout, final JSONObject body ) throws HydPyServerException
   {
     m_debugOut.println( "Calling POST:" );
     m_debugOut.println( endpoint );
-    m_debugOut.println( body );
+    m_debugOut.println( body.toString( m_jsonIndent ) );
 
     final ContentType contentType = ContentType.TEXT_PLAIN.withCharset( StandardCharsets.UTF_8 );
 
-    final Request request = Request.Post( endpoint ).bodyString( body, contentType );
+    final String bodyContent = body.toString();
+
+    final Request request = Request.Post( endpoint ).bodyString( bodyContent, contentType );
 
     return callServer( request, timeout );
   }
 
-  private HttpEntity callServer( final Request request, final int timeout ) throws HydPyServerException
+  private JSONObject callServer( final Request request, final int timeout ) throws HydPyServerException
   {
     try
     {
-      final HttpResponse response = request //
+      return request //
           .connectTimeout( timeout ) //
           .socketTimeout( timeout ) //
           .execute()//
-          .returnResponse();
-
-      final StatusLine statusLine = response.getStatusLine();
-      final int statusCode = statusLine.getStatusCode();
-      if( statusCode != HttpStatus.SC_OK )
-      {
-        final String message = String.format( "HydPy-Server returned with invalid code: %s / %s", statusLine.getStatusCode(), statusLine.getReasonPhrase() );
-        throw new HydPyServerException( message );
-      }
-
-      return response.getEntity();
+          .handleResponse( new JsonResponseHandler( m_debugOut, m_jsonIndent ) );
+    }
+    catch( final HttpResponseException e )
+    {
+      final String message = String.format( "HydPy-Server returned with invalid code: %s / %s", e.getStatusCode(), e.getReasonPhrase() );
+      throw new HydPyServerException( message );
     }
     catch( final HydPyServerException e )
     {
@@ -235,13 +207,13 @@ final class HydPyServerClient
   // Normally this should already happen via the server-side (using non-threaded HttpServer),
   // however we still get sometimes 'Connection Refused' errors if too many calls are made within a small timespan.
   // Enlarging the socket-queue-size does not really help.
-  synchronized Properties callGet( final String instanceId, final String methods ) throws HydPyServerException
+  synchronized JSONObject callGet( final String instanceId, final String methods ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_EXECUTE, instanceId, methods );
     return callGetAndParse( endpoint, m_timeoutMillis );
   }
 
-  synchronized Properties callPost( final String instanceId, final String methods, final String postBody ) throws HydPyServerException
+  synchronized JSONObject callPost( final String instanceId, final String methods, final JSONObject postBody ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_EXECUTE, instanceId, methods );
     return callPostAndParse( endpoint, m_timeoutMillis, postBody );
@@ -250,17 +222,17 @@ final class HydPyServerClient
   public boolean checkStatus( final int timeout ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_STATUS, null, null );
-    final Properties response = callGetAndParse( endpoint, timeout );
+    final JSONObject response = callGetAndParse( endpoint, timeout );
 
-    final String status = response.getProperty( "status" );
+    final String status = response.getString( "status" );
     return "ready".equalsIgnoreCase( status );
   }
 
   public Version getVersion( final int timeout ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_VERSION, null, null );
-    final Properties response = callGetAndParse( endpoint, timeout );
-    return Version.parse( response.getProperty( "version" ) );
+    final JSONObject response = callGetAndParse( endpoint, timeout );
+    return Version.parse( response.getString( "version" ) );
   }
 
   public void closeServer( )

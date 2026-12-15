@@ -15,9 +15,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.Validate;
 import org.joda.time.Instant;
+import org.json.JSONArray;
 import org.openda.exchange.timeseries.TimeSeries;
 import org.openda.interfaces.IArray;
 import org.openda.interfaces.IExchangeItem;
@@ -33,13 +35,9 @@ final class Timeseries1DMultiItem extends AbstractServerItem<Timeseries1D>
 
   private final List<HydPyExchangeItemDescription> m_descriptions;
 
-  private final String m_id;
-
   public Timeseries1DMultiItem( final String id, final Role role, final boolean isInitialStateShared, final String[] itemNames )
   {
-    super( isInitialStateShared );
-
-    m_id = id;
+    super( id, isInitialStateShared );
 
     final List<HydPyExchangeItemDescription> descriptions = new ArrayList<>( itemNames.length );
     for( final String itemName : itemNames )
@@ -52,9 +50,14 @@ final class Timeseries1DMultiItem extends AbstractServerItem<Timeseries1D>
   }
 
   @Override
-  public String getId( )
+  public String toString( )
   {
-    return m_id;
+    final StringBuilder buffer = new StringBuilder( getClass().getSimpleName() );
+    buffer.append( " - [" );
+    final String descriptions = m_descriptions.stream().map( d -> d.toString() ).collect( Collectors.joining( ", " ) );
+    buffer.append( descriptions );
+    buffer.append( ']' );
+    return buffer.toString();
   }
 
   @Override
@@ -64,9 +67,9 @@ final class Timeseries1DMultiItem extends AbstractServerItem<Timeseries1D>
   }
 
   @Override
-  public Timeseries1D parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText )
+  public Timeseries1D parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue )
   {
-    return Timeseries1D.fromHydPy( startTime, endTime, stepSeconds, valueText );
+    return Timeseries1D.fromHydPy( startTime, endTime, stepSeconds, jsonValue );
   }
 
   @Override
@@ -129,9 +132,9 @@ final class Timeseries1DMultiItem extends AbstractServerItem<Timeseries1D>
   }
 
   @Override
-  public String printValue( final Timeseries1D timeseries )
+  public JSONArray toJson( final Timeseries1D timeseries )
   {
-    return timeseries.printHydPy();
+    return timeseries.toJson();
   }
 
   @Override

@@ -15,7 +15,9 @@ import java.util.Arrays;
 import java.util.NoSuchElementException;
 
 import org.apache.commons.lang3.Validate;
+import org.hydpy.openda.utils.JsonUtils;
 import org.joda.time.Instant;
+import org.json.JSONArray;
 import org.openda.interfaces.IArray;
 import org.openda.utils.Array;
 
@@ -56,35 +58,27 @@ final class Timeseries1D
     return m_values;
   }
 
-  public static Timeseries1D fromHydPy( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText )
+  public static Timeseries1D fromHydPy( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue )
   {
-    // [ [timeseris1] [timeseries2] [timeseries3] ... ] i.e. one ts per element
-    final String arrayText = valueText//
-        // TODO: should be handled in parser to avoid string copy
-        .replace( "nan", "NaN" ) //
-        .replace( " ", "" );
+    final IArray array = JsonUtils.fromJsonAsNumericArray( jsonValue );
+    final IArray swapedArray = HydPyUtils.swapArray2D( array );
+    final int[] dimensions = swapedArray.getDimensions();
 
-    final IArray array = HydPyUtils.parseArrayFromJson( arrayText );
+    final Instant[] expectedTimes = HydPyUtils.buildTimes( startTime, endTime, stepSeconds );
+    final int expectedTimesSize = expectedTimes.length;
 
-    /* swap array dimensions */
-    // FIXME: maybe directly handle by parser?
-    final IArray swappedArray = HydPyUtils.swapArray2D( array );
-
-    final int[] dimensions = swappedArray.getDimensions();
+    if( expectedTimesSize != dimensions[0] )
+      throw new RuntimeException( "Array size of HydPy response does not match expected number of times" );
 
     final double[] times = HydPyUtils.buildTimes( dimensions[0], startTime, stepSeconds, endTime );
-
-    return new Timeseries1D( times, swappedArray, false );
+    return new Timeseries1D( times, swapedArray, false );
   }
 
-  public String printHydPy( )
+  public JSONArray toJson( )
   {
     final IArray swappedArray = HydPyUtils.swapArray2D( m_values );
 
-    return swappedArray.toString()//
-        .replace( '{', '[' ) //
-        .replace( '}', ']' ) //
-        .replace( "NaN", HydPyUtils.HYD_PY_NAN );
+    return JsonUtils.toJsonArray( swappedArray );
   }
 
   public Timeseries1D insert( final Timeseries1D other )

@@ -13,8 +13,9 @@ package org.hydpy.openda.server;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Properties;
 
-import org.apache.commons.lang3.StringUtils;
+import org.hydpy.openda.utils.PropertiesUtils;
 import org.joda.time.Instant;
 import org.openda.interfaces.IExchangeItem;
 import org.openda.interfaces.IExchangeItem.Role;
@@ -36,28 +37,41 @@ abstract class AbstractServerItem<TYPE>
 
   private static final String TYPE_DURATION = "DurationItem";
 
+  private static final String PROPERTY_METADATA_PREFIX = "hydpyioobject.";
+
+  private static final String PROPERTY_METADATA_ROLE = PROPERTY_METADATA_PREFIX + "role";
+
+  private static final String PROPERTY_METADATA_SHARED = PROPERTY_METADATA_PREFIX + "shared";
+
+  private static final String PROPERTY_METADATA_SPLIT = PROPERTY_METADATA_PREFIX + "split";
+
   private final boolean m_isInitialStateShared;
 
-  public AbstractServerItem( final boolean isInitialStateShared )
+  private final String m_id;
+
+  public AbstractServerItem( final String id, final boolean isInitialStateShared )
   {
+    m_id = id;
     m_isInitialStateShared = isInitialStateShared;
   }
 
-  public boolean isInitialStateShared( )
+  public final String getId( )
+  {
+    return m_id;
+  }
+
+  public final boolean isInitialStateShared( )
   {
     return m_isInitialStateShared;
   }
 
-  public static AbstractServerItem< ? > fromHydPyType( final String id, final String hydPyType, final String[] itemNames )
+  public static AbstractServerItem< ? > fromHydPyType( final String id, final String hydPyType, final String[] itemNames, final Properties metadata )
   {
-    final String split[] = StringUtils.split( hydPyType, "(" );
+    final Role role = determineRole( metadata );
+    final boolean isInitialStateShared = PropertiesUtils.getOptionalPropertyAsBoolean( metadata, PROPERTY_METADATA_SHARED, false );
+    final boolean isSplit = PropertiesUtils.getOptionalPropertyAsBoolean( metadata, PROPERTY_METADATA_SPLIT, false );
 
-    // FIXME: we probably need this to avoid excessive server/client communication of simulation timeseries
-    final Role role = determineRole( id );
-    // FIXME: hacky for now; determine via spezialized item id
-    final boolean isInitialStateShared = id.contains( ".shared" );
-
-    switch( split[0].trim() )
+    switch( hydPyType )
     {
       case TYPE_DOUBLE_0D:
         return new Double0DItem( id, role, isInitialStateShared );
@@ -70,8 +84,10 @@ abstract class AbstractServerItem<TYPE>
 
       case TYPE_TIMESERIES_1D:
       {
-        // TODO: HACK: special handling of some items that we want to split into multiple exchange items
-        if( id.contains( ".split" ) )
+        // FIXME: when using getitems and e.g. "sm.series", hydpy ignores the name element of its xml and generates its own names
+        // Hence we have no influence on the id and can't to anything with it....
+
+        if( isSplit )
           return new Timeseries1DMultiItem( id, role, isInitialStateShared, itemNames );
 
         return new Timeseries1DItem( id, role, isInitialStateShared );
@@ -87,43 +103,30 @@ abstract class AbstractServerItem<TYPE>
     throw new IllegalArgumentException( String.format( "Invalid item type: %s", hydPyType ) );
   }
 
-  private static Role determineRole( final String id )
+  private static Role determineRole( final Properties metadata )
   {
-    final String[] split = StringUtils.split( id, '.' );
-    for( final String token : split )
-    {
-      if( token.startsWith( "role_" ) )
-      {
-        final String role = token.substring( "role_".length() );
-        return Role.valueOf( role );
-      }
-    }
-
-    /* default value */
-    return Role.InOut;
+    return PropertiesUtils.getOptionalPropertyAsEnum( metadata, PROPERTY_METADATA_ROLE, Role.InOut );
   }
 
-  public static AbstractServerItem<Instant> newTimeItem( final String id )
+  public static AbstractServerItem<Instant> newTimeItem( final String id, final Role role )
   {
-    return new TimeItem( id, Role.InOut, false );
+    return new TimeItem( id, role, false );
   }
 
-  public static AbstractServerItem<Long> newDurationItem( final String id )
+  public static AbstractServerItem<Long> newDurationItem( final String id, final Role role )
   {
-    return new DurationItem( id, Role.InOut, false );
+    return new DurationItem( id, role, false );
   }
-
-  public abstract String getId( );
 
   public abstract Collection<HydPyExchangeItemDescription> getExchangeItemDescriptions( );
 
-  public abstract TYPE parseValue( Instant startTime, Instant endTime, long stepSeconds, String valueText ) throws HydPyServerException;
+  public abstract TYPE parseValue( Instant startTime, Instant endTime, long stepSeconds, Object jsonValue ) throws HydPyServerException;
 
   public abstract List<IExchangeItem> toExchangeItems( final TYPE value );
 
   public abstract TYPE toValue( List<IExchangeItem> exItems );
 
-  public abstract String printValue( TYPE value );
+  public abstract Object toJson( TYPE value );
 
   public abstract TYPE mergeToModelRange( TYPE initialRangeValue, TYPE currentRangeValue );
 

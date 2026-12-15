@@ -27,9 +27,9 @@ final class Double0DItem extends AbstractSingleServerItem<Double>
   }
 
   @Override
-  public Double parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText )
+  public Double parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue )
   {
-    return Double.parseDouble( valueText );
+    return (Double)jsonValue;
   }
 
   @Override
@@ -46,18 +46,15 @@ final class Double0DItem extends AbstractSingleServerItem<Double>
   }
 
   @Override
-  public String printValue( final Double value )
+  public Double toJson( final Double value )
   {
     if( value == null )
     {
-      // hm.... hopeyfully this never happens
-      return "null";
+      // hm.... hopefully this never happens
+      return null;
     }
 
-    if( value.isNaN() )
-      return HydPyUtils.HYD_PY_NAN;
-
-    return Double.toString( value );
+    return value;
   }
 
   @Override

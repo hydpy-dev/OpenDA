@@ -14,9 +14,11 @@ package org.hydpy.openda.server;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.lang.ProcessBuilder.Redirect;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -105,7 +107,7 @@ final class HydPyServerStarter
 
     m_process = startProcess( m_debugOut );
 
-    final HydPyServerClient client = new HydPyServerClient( address, m_debugOut, m_config.timeout );
+    final HydPyServerClient client = new HydPyServerClient( address, m_debugOut, m_config.jsonIndent, m_config.timeout );
 
     try
     {
@@ -152,6 +154,8 @@ final class HydPyServerStarter
         {
           final Path logDir = m_config.logDirectory;
           final String filename = String.format( "HydPy_Client_%d.log", m_processId );
+
+          Files.createDirectories( logDir );
 
           final File file = new File( logDir.toFile(), filename );
           // REMARK: default charset should be ok, this is for debugging only
@@ -208,15 +212,17 @@ final class HydPyServerStarter
       final boolean doHdPyLoadSeries = !m_instanceDirs.isLoadSeries();
       final String loadConditionsParam = "load_conditions=" + doHydPyLoadConditions;
       final String loadSeriesParam = "load_series=" + doHdPyLoadSeries;
+      final String dataFormatParam = "dataformat=" + "json";
 
-      final String[] parameters = new String[] { command, //
+      final List<String> parameters = List.of( command, //
           m_config.hydPyScript, //
           operation, //
           portArgument, //
           m_config.modelName, //
           configFile, //
           loadConditionsParam, //
-          loadSeriesParam };
+          loadSeriesParam, //
+          dataFormatParam );
 
       final ProcessBuilder builder = new ProcessBuilder( parameters ) //
           .directory( m_config.modelDir.toFile() );
@@ -243,37 +249,39 @@ final class HydPyServerStarter
     }
   }
 
-  private void configureProcessForLogging( final ProcessBuilder builder )
+  private void configureProcessForLogging( final ProcessBuilder builder ) throws IOException
   {
     switch( m_config.logMode )
     {
       case off:
-        // FIXME: as soon as OpenDA goes to Java >9; use Redirect.DISCARD instead and remove
-        // the pipe stream which is later constructed
-        // builder.redirectError( Redirect.DISCARD );
-        // builder.redirectOutput( Redirect.DISCARD );
-        // Simulate the Java 9 behavior
-        final File NULL_FILE = new File( System.getProperty( "os.name" ).startsWith( "Windows" ) ? "NUL" : "/dev/null" );
-        builder.redirectError( NULL_FILE );
-        builder.redirectOutput( NULL_FILE );
-
+      {
+        builder.redirectError( Redirect.DISCARD );
+        builder.redirectOutput( Redirect.DISCARD );
         return;
+      }
 
       case console:
+      {
         builder.inheritIO();
         return;
+      }
 
       case file:
       {
-        final File logFile = new File( m_config.logDirectory.toFile(), String.format( "HydPy_Server_%d.log", m_processId ) );
-        final File errFile = new File( m_config.logDirectory.toFile(), String.format( "HydPy_Server_%d.err", m_processId ) );
+        final Path logDirectory = m_config.logDirectory;
+        Files.createDirectories( logDirectory );
+
+        final File logFile = new File( logDirectory.toFile(), String.format( "HydPy_Server_%d.log", m_processId ) );
+        final File errFile = new File( logDirectory.toFile(), String.format( "HydPy_Server_%d.err", m_processId ) );
         builder.redirectError( errFile );
         builder.redirectOutput( logFile );
         return;
       }
 
       default:
+      {
         throw new IllegalStateException();
+      }
     }
   }
 

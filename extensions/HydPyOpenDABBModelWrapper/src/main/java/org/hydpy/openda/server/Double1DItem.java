@@ -13,10 +13,14 @@ package org.hydpy.openda.server;
 
 import java.util.Arrays;
 
+import org.hydpy.openda.utils.JsonUtils;
 import org.joda.time.Instant;
+import org.json.JSONArray;
 import org.openda.exchange.DoublesExchangeItem;
+import org.openda.interfaces.IArray;
 import org.openda.interfaces.IExchangeItem;
 import org.openda.interfaces.IExchangeItem.Role;
+import org.openda.utils.Array;
 
 /**
  * @author Gernot Belger
@@ -29,9 +33,10 @@ final class Double1DItem extends AbstractSingleServerItem<double[]>
   }
 
   @Override
-  public double[] parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final String valueText )
+  public double[] parseValue( final Instant startTime, final Instant endTime, final long stepSeconds, final Object jsonValue )
   {
-    return HydPyUtils.parseDoubleArray( valueText );
+    final IArray array = JsonUtils.fromJsonAsNumericArray( jsonValue );
+    return array.getValuesAsDoubles( false );
   }
 
   @Override
@@ -48,9 +53,10 @@ final class Double1DItem extends AbstractSingleServerItem<double[]>
   }
 
   @Override
-  public String printValue( final double[] value )
+  public JSONArray toJson( final double[] values )
   {
-    return HydPyUtils.printDoubleArray( value );
+    final Array array = new Array( values, new int[] { values.length }, false );
+    return JsonUtils.toJsonArray( array );
   }
 
   @Override

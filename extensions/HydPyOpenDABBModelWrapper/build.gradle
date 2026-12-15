@@ -5,7 +5,7 @@ plugins {
 
 apply plugin: 'java-library'
 
-project.version = '1.0.0'
+project.version = '2.0.0'
 project.description = 'The HydPy BlackBoxModel wrapper for OpenDA'
 
 
@@ -48,7 +48,7 @@ dependencies {
 	implementation group: 'org.eclipse.collections', name: 'eclipse-collections', version: '12.0.0'
 	implementation 'ch.randelshofer:fastdoubleparser:2.0.1'
 
-	// OpenDA shipf with slf4j-api (and uses it) bit doesn_'t ship with any StaticLoggerBinder
+	// OpenDA ships with slf4j-api (and uses it) bit doesn_'t ship with any StaticLoggerBinder
 	// So we add it here so in our case we avoid the ugly log messages about that
 	// In order to suppress excessive log output, edit simplelogger.properties 
 	runtimeOnly group: 'org.slf4j', name: 'slf4j-simple', version: '1.7.5' , transitive: false   

@@ -15,6 +15,8 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.hydpy.openda.server.HydPyModelInstance;
@@ -125,6 +127,11 @@ public final class HydPyIoObject implements IDataObject
       return;
 
     final HydPyModelInstance server = HydPyServerManager.instance().getOrCreateInstance( m_instanceId, null );
-    server.setItemValues( m_exchangeItems.values() );
+
+    /* in any case, restrict to items that are input for the model. Output only items should never be written back */
+    final Predicate<IExchangeItem> inputFilter = item -> item.getRole() == Role.Input || item.getRole() == Role.InOut;
+    final List<IExchangeItem> inputItems = m_exchangeItems.values().stream().filter( inputFilter ).collect( Collectors.toList() );
+
+    server.setItemValues( inputItems );
   }
 }

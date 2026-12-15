@@ -1,3 +1,14 @@
+# Changes since v1.0.0
+
+Switched supported OpenDA version to 3.5.0 and supported HydPy Version to 6.5.0 The wrapper will NOT work with versions below that.
+
+## New Features
+* Added 'jsonIndent' parameter that allows to configure how the communication with HydPy is logged (only for debug logging). 
+* Introduced a selector implementation, specificly suited to select values from HydPy items based on sub-units with varying item sizes (e.g. sm-series from HRUs). See general documentation.
+* Adapted the wrapper to changes in HydPy 6.5.0 servertools, notably 
+  * The wrapper now uses dataformat=json for all HydPy communication, other formats are not supported.
+  * Using item-metadata instead of hidden patterns in item-id in order to configure role, shared and split flags of exchange items. See general documentation.
+
 # Changes since v0.7.0
 
 This is the first official release of the OpenDA HydPy wrapper after the intermediary release of 0.7.0.

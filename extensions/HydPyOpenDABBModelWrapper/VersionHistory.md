@@ -12,9 +12,25 @@ This document lists the change history of release versions of the
 
 <!-- ================================================================ -->
 
-# Version 1.0.0
+# Version 2.0.0
 
 *Release Date: TBD*
+
+This is the second official release of the OpenDA HydPy wrapper following the initial release of 1.0.0.
+
+Since then, the supported OpenDA version switched to 3.5.0, and the supported HydPy version to 6.5.0. 
+Due to incompatibilites both with older OpenDA and older HydPy versions, backwards compatibility could not be maintained.    
+
+## New Features
+* Added 'jsonIndent' parameter that allows to configure how the communication with HydPy is logged (only for debug logging). 
+* Introduced a selector implementation, specificly suited to select values from HydPy items based on sub-units with varying item sizes (e.g. sm-series from HRUs). See general documentation.
+* Adapted the wrapper to changes in HydPy 6.5.0 servertools, notably 
+  * The wrapper now uses dataformat=json for all HydPy communication, other formats are not supported.
+  * Using item-metadata instead of hidden patterns in item-id in order to configure role, shared and split flags of exchange items. See general documentation.
+
+# Version 1.0.0
+
+*Release Date: 2/9/2022*
 
 This is the first official release of the OpenDA HydPy wrapper after the intermediary release of 0.7.0.
 since then, the supported OpenDA version switched to 3.0.0, and the supported HydPy version to 5.0.0.  

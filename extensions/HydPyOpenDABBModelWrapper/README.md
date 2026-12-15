@@ -3,7 +3,7 @@
 Allows running a [HydPy](https://github.com/hydpy-dev/hydpy) model as a 
 BlackBoxModel in [OpenDA](http://openda.org/).
 
-This version of _HydPyOpenDABBModelWrapper_ is currently compatible with OpenDA Version 3.0.x. 
+This version of _HydPyOpenDABBModelWrapper_ is currently compatible with OpenDA Version 3.5.x and HydPy 6.5.0. 
 
 You can download the pre-compiled version of the wrapper [here](https://github.com/hydpy-dev/OpenDA/releases) at GitHub and directly skip to [installation](#installation). 
 
@@ -97,6 +97,7 @@ The following properties are supported:
   * HydPy\_Client\_\<instanceId\>.log: the calls from the wrapper to the HydPy server instances.
   * HydPy\_Server\_\<instanceId\>.log: the process output stream of the HydPy server instance
   * HydPy\_Server\_\<instanceId\>.err: the process error stream of the HydPy server instance
+* jsonIndent (integer, optional): Indent level for debug-logging of json communication with HydPy. Default is 0, which causes json to be printed into one single line.
 * inputConditionsDir (string, optional): The directory or zip-file path from where initial conditions will be read (per model instance). Supports additional placeholder tokens, see below. 
 * outputConditionsDir (string, optional): The directory path where the conditions at the end of the simulation will be written (per model instance). Supports additional placeholder tokens, see below.
 * seriesReaderDir (string, optional): The directory path from where time series will be read (per model instance) by HydPy. Supports additional placeholder tokens, see below.
@@ -187,6 +188,28 @@ implementation.
 
 The main starting point is the _hydpy.xml_ configuration file. See for 
 example the one of the [calibration example](../../demos/openda_projects/DUD).
+
+All item configured within the 'exchange' tag of the _hydpy.xml_ configuration file are automatically picked up by the `HyPyIoObject` implementation and can be
+referenced via their id in places where exchange items can be used in OpenDA or in the 'vectorSpecification' section of the stoch-model.
+All instances of `HyPyIoObject`s and of the `HydPyBBModelInstance` will have access to and will exhibit to `OpenDA` the same exchange items. 
+
+In order to determine some specific behaviour of the exchange items, which cannot be automatically decided on HydPy side, 
+additional metadata values can be configured within the 'exchange' section of the of the _hydpy.xml_ configuration file.
+
+The following keys are recognized:
+* hydpyioobject.role=`<role>`: where 'role' can be one of _Input_, _Output_ or _InOut_.
+  * Curently, mostly _Output_ makes sense to be configured for _getitems_, in order to suppress writing them back to `HydPy` for performance reasons. 
+* hydpyioobject.split=true|false: If set to _true_, items with sub-itemnames are split into separate exchange items (from the view of OpenDA). Their names are generated as '_item-id.subitem-id_' 
+* hydpyioobject.shared=true|false: If set to _true_, the initial value of the item is only queried once from any of the server instances. This can be used for performance gains if it is known that the initial value is the same for all instances. 
+
+#### Note
+The above mentioned metadata keys had been previously implemented by some (undocumented) conventions using the item-ids. 
+This convention has been removed and older configuration files need to be adapted accordingly.
+
+The following conventions have been replaced:
+* item-id starts with 'role_': use metadata hydpyioobject.role instead
+* item-id contains '.split': use metadata hydpyioobject.split instead
+* item-id contains '.shared': use metadata hydpyioobject.shared instead
 
 ### Running OpenDA
 

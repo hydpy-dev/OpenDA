@@ -28,7 +28,8 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.io.output.NullPrintStream;
-import org.apache.http.client.utils.URIBuilder;
+import org.apache.hc.core5.net.URIBuilder;
+import org.apache.hc.core5.util.Timeout;
 import org.hydpy.openda.HydPyInstanceConfiguration;
 import org.hydpy.openda.server.HydPyServerConfiguration.LogMode;
 
@@ -107,7 +108,8 @@ final class HydPyServerStarter
 
     m_process = startProcess( m_debugOut );
 
-    final HydPyServerClient client = new HydPyServerClient( address, m_debugOut, m_config.jsonIndent, m_config.timeout );
+    final Timeout timeout = Timeout.ofMilliseconds( m_config.timeout );
+    final HydPyServerClient client = new HydPyServerClient( address, m_debugOut, m_config.jsonIndent, timeout );
 
     try
     {
@@ -288,7 +290,7 @@ final class HydPyServerStarter
   private void tryCallServer( final HydPyServerClient client, final PrintStream debugOut ) throws HydPyServerException
   {
     final int retries = m_config.initRetrySeconds * 4;
-    final int timeoutMillis = 250;
+    final Timeout timeout = Timeout.ofMilliseconds( 250 );
 
     for( int i = 0; i < retries; i++ )
     {
@@ -310,7 +312,7 @@ final class HydPyServerStarter
         try
         {
           // Process is still living, continue
-          final Version version = client.getVersion( timeoutMillis );
+          final Version version = client.getVersion( timeout );
           HydPyRequirements.checkHydPyVersion( version, debugOut );
           return;
         }

@@ -18,10 +18,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.http.client.HttpResponseException;
-import org.apache.http.client.fluent.Request;
-import org.apache.http.client.utils.URIBuilder;
-import org.apache.http.entity.ContentType;
+import org.apache.hc.client5.http.HttpResponseException;
+import org.apache.hc.client5.http.fluent.Request;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.net.URIBuilder;
+import org.apache.hc.core5.util.Timeout;
 import org.json.JSONObject;
 
 /**
@@ -112,32 +113,32 @@ final class HydPyServerClient
 
   private final URI m_address;
 
-  private final int m_timeoutMillis;
+  private final Timeout m_timeout;
 
   private final PrintStream m_debugOut;
 
   private final int m_jsonIndent;
 
-  public HydPyServerClient( final URI address, final PrintStream debugOut, final int jsonIndent, final int timeoutMillis )
+  public HydPyServerClient( final URI address, final PrintStream debugOut, final int jsonIndent, final Timeout timeout )
   {
     m_address = address;
     m_debugOut = debugOut;
     m_jsonIndent = jsonIndent;
-    m_timeoutMillis = timeoutMillis;
+    m_timeout = timeout;
   }
 
-  private JSONObject callGet( final URI endpoint, final int timeout ) throws HydPyServerException
+  private JSONObject callGet( final URI endpoint, final Timeout timeout ) throws HydPyServerException
   {
     m_debugOut.println( "Calling GET:" );
     m_debugOut.println( endpoint );
 
-    final Request request = Request.Get( endpoint );
+    final Request request = Request.get( endpoint );
     return callServer( request, timeout );
   }
 
-  private JSONObject callGetAndParse( final URI endpoint, final int timeoutMillis ) throws HydPyServerException
+  private JSONObject callGetAndParse( final URI endpoint, final Timeout timeout ) throws HydPyServerException
   {
-    return callGet( endpoint, timeoutMillis );
+    return callGet( endpoint, timeout );
   }
 
   private URI buildEndpoint( final String path, final String instanceId, final String methods ) throws HydPyServerException
@@ -158,12 +159,12 @@ final class HydPyServerClient
     }
   }
 
-  private JSONObject callPostAndParse( final URI endpoint, final int timeout, final JSONObject body ) throws HydPyServerException
+  private JSONObject callPostAndParse( final URI endpoint, final Timeout timeout, final JSONObject body ) throws HydPyServerException
   {
     return callPost( endpoint, timeout, body );
   }
 
-  private JSONObject callPost( final URI endpoint, final int timeout, final JSONObject body ) throws HydPyServerException
+  private JSONObject callPost( final URI endpoint, final Timeout timeout, final JSONObject body ) throws HydPyServerException
   {
     m_debugOut.println( "Calling POST:" );
     m_debugOut.println( endpoint );
@@ -173,18 +174,19 @@ final class HydPyServerClient
 
     final String bodyContent = body.toString();
 
-    final Request request = Request.Post( endpoint ).bodyString( bodyContent, contentType );
+    final Request request = Request.post( endpoint ).bodyString( bodyContent, contentType );
 
     return callServer( request, timeout );
   }
 
-  private JSONObject callServer( final Request request, final int timeout ) throws HydPyServerException
+  private JSONObject callServer( final Request request, final Timeout timeout ) throws HydPyServerException
   {
     try
     {
       return request //
           .connectTimeout( timeout ) //
-          .socketTimeout( timeout ) //
+          // REAMRK: we would need to specify our own http-client in order to define other timeouts
+          // .socketTimeout( timeout ) //
           .execute()//
           .handleResponse( new JsonResponseHandler( m_debugOut, m_jsonIndent ) );
     }
@@ -210,16 +212,16 @@ final class HydPyServerClient
   synchronized JSONObject callGet( final String instanceId, final String methods ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_EXECUTE, instanceId, methods );
-    return callGetAndParse( endpoint, m_timeoutMillis );
+    return callGetAndParse( endpoint, m_timeout );
   }
 
   synchronized JSONObject callPost( final String instanceId, final String methods, final JSONObject postBody ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_EXECUTE, instanceId, methods );
-    return callPostAndParse( endpoint, m_timeoutMillis, postBody );
+    return callPostAndParse( endpoint, m_timeout, postBody );
   }
 
-  public boolean checkStatus( final int timeout ) throws HydPyServerException
+  public boolean checkStatus( final Timeout timeout ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_STATUS, null, null );
     final JSONObject response = callGetAndParse( endpoint, timeout );
@@ -228,7 +230,7 @@ final class HydPyServerClient
     return "ready".equalsIgnoreCase( status );
   }
 
-  public Version getVersion( final int timeout ) throws HydPyServerException
+  public Version getVersion( final Timeout timeout ) throws HydPyServerException
   {
     final URI endpoint = buildEndpoint( PATH_VERSION, null, null );
     final JSONObject response = callGetAndParse( endpoint, timeout );
@@ -240,7 +242,7 @@ final class HydPyServerClient
     try
     {
       final URI endpoint = buildEndpoint( PATH_CLOSE_SERVER, null, null );
-      callGet( endpoint, m_timeoutMillis );
+      callGet( endpoint, m_timeout );
     }
     catch( final HydPyServerException e )
     {

@@ -14,16 +14,16 @@ package org.hydpy.openda.server;
 import java.io.PrintStream;
 import java.io.StringReader;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.impl.client.AbstractResponseHandler;
-import org.apache.http.util.EntityUtils;
+import org.apache.hc.client5.http.impl.classic.AbstractHttpClientResponseHandler;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
 /**
  * @author Gernot Belger
  */
-final class JsonResponseHandler extends AbstractResponseHandler<JSONObject>
+final class JsonResponseHandler extends AbstractHttpClientResponseHandler<JSONObject>
 {
   private final PrintStream m_debugOut;
 

@@ -84,9 +84,6 @@ abstract class AbstractServerItem<TYPE>
 
       case TYPE_TIMESERIES_1D:
       {
-        // FIXME: when using getitems and e.g. "sm.series", hydpy ignores the name element of its xml and generates its own names
-        // Hence we have no influence on the id and can't to anything with it....
-
         if( isSplit )
           return new Timeseries1DMultiItem( id, role, isInitialStateShared, itemNames );
 

@@ -8,6 +8,9 @@ apply plugin: 'java-library'
 project.version = '2.0.0'
 project.description = 'The HydPy BlackBoxModel wrapper for OpenDA'
 
+// OpenDA 3.5.0 is currrently distributed with Java 11
+def javaVersion = JavaVersion.VERSION_11;
+
 
 eclipse {
     classpath {
@@ -18,9 +21,9 @@ eclipse {
 
 repositories {
     mavenCentral()
-    
+
     maven { url = uri("https://artifacts.unidata.ucar.edu/repository/unidata-all/") }
-    
+
     // REMARK: inlcude openda libs as a flatDir repository, gradle buildship will then be able to declare the source attachments for eclipse.
     flatDir { 
         dirs 'externalLibs/OpenDA'
@@ -39,19 +42,19 @@ configurations {
 }
 
 dependencies {
-    implementation group: 'org.apache.httpcomponents', name: 'fluent-hc', version: '4.5.14'
-	implementation group: 'commons-io', name: 'commons-io', version: '2.22.0'
-    implementation group: 'org.apache.commons', name: 'commons-lang3', version: '3.21.0'
-	implementation group: 'org.apache.commons', name: 'commons-compress', version: '1.28.0'
-	implementation group: 'org.apache.commons', name: 'commons-text', version: '1.15.0'
-	implementation group: 'org.json', name: 'json', version: '20260814'
-	implementation group: 'org.eclipse.collections', name: 'eclipse-collections', version: '12.0.0'
-	implementation 'ch.randelshofer:fastdoubleparser:2.0.1'
+	implementation("org.apache.httpcomponents.client5:httpclient5-fluent:5.6.6")
+	implementation("commons-io:commons-io:2.22.0")
+	implementation("org.apache.commons:commons-lang3:3.22.0")
+	implementation("org.apache.commons:commons-compress:1.28.0")
+	implementation("org.apache.commons:commons-text:1.15.0")
+	implementation("org.json:json:20261213")
+	implementation("org.eclipse.collections:eclipse-collections:12.0.0")
+	implementation("ch.randelshofer:fastdoubleparser:2.0.1")
 
 	// OpenDA ships with slf4j-api (and uses it) bit doesn_'t ship with any StaticLoggerBinder
 	// So we add it here so in our case we avoid the ugly log messages about that
-	// In order to suppress excessive log output, edit simplelogger.properties 
-	runtimeOnly group: 'org.slf4j', name: 'slf4j-simple', version: '1.7.5' , transitive: false   
+	// In order to suppress excessive log output, edit simplelogger.properties
+	runtimeOnly("org.slf4j:slf4j-simple:1.7.21") 
 
 	openDaLibs ':openda_core'
 	openDaLibs ':algorithms'
@@ -61,13 +64,10 @@ dependencies {
 
     // Those libs are part of OpenDA and will be automatically in the classpath when we run OpenDA with this extension.
     // They will be not included in our distribution. 
-    openDaLibs group: 'joda-time', name: 'joda-time', version: '2.9.6'
-    openDaLibs group: 'org.apache.commons', name: 'commons-math3', version: '3.3'
-    openDaLibs group: 'edu.ucar', name: 'netcdf', version: '4.3.23'
+    openDaLibs("joda-time:joda-time:2.9.6")
+    openDaLibs("org.apache.commons:commons-math3:3.3")
+    openDaLibs("edu.ucar:netcdf:4.3.23")
 }
-
-// OpenDA 3.0.0 is currrently distributed with Java 11
-def javaVersion = JavaVersion.VERSION_11;
 
 java {
 	sourceCompatibility = javaVersion;
